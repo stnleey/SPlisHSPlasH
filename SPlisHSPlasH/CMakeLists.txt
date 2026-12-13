@@ -250,6 +250,17 @@ if (USE_THIRD_PARTY_METHODS)
 	
 endif()
 	
+if ("${NeighborhoodSearch}" STREQUAL "cheesemap")
+	list(APPEND SPLISHSPLASH_HEADER_FILES CheesemapSearch.h)
+	list(APPEND SPLISHSPLASH_SOURCE_FILES CheesemapSearch.cpp)
+	# cheesemap requires C++20. range-v3 forward declares types of the standard library, which
+	# does not work with recent versions of libc++.
+	set_source_files_properties(CheesemapSearch.cpp PROPERTIES
+		INCLUDE_DIRECTORIES "${CHEESEMAP_INCLUDE_DIRS}"
+		COMPILE_DEFINITIONS META_NO_STD_FORWARD_DECLARATIONS
+		COMPILE_OPTIONS "$<IF:$<CXX_COMPILER_ID:MSVC>,/std:c++20,-std=c++20>")
+endif()
+
 add_library(SPlisHSPlasH
 	${SPLISHSPLASH_HEADER_FILES}
 	${SPLISHSPLASH_SOURCE_FILES}

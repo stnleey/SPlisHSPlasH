@@ -1,7 +1,7 @@
 include(ExternalProject)
 
 set(NeighborhoodSearch "CompactNSearch" CACHE STRING "NeighborhoodSearch chosen by the user at CMake configure time")
-set_property(CACHE NeighborhoodSearch PROPERTY STRINGS CompactNSearch cuNSearch TreeNSearch)
+set_property(CACHE NeighborhoodSearch PROPERTY STRINGS CompactNSearch cuNSearch TreeNSearch cheesemap)
 
 
 if ("${NeighborhoodSearch}" STREQUAL "cuNSearch")
@@ -36,14 +36,19 @@ elseif ("${NeighborhoodSearch}" STREQUAL "CompactNSearch")
 	
 	add_definitions( -DUSE_CompactNSearch)	
 
+	# The version can be overridden to benchmark another commit of CompactNSearch.
+	set(COMPACTNSEARCH_GIT_REPOSITORY "https://github.com/InteractiveComputerGraphics/CompactNSearch.git" CACHE STRING "Git repository of CompactNSearch")
+	set(COMPACTNSEARCH_GIT_TAG "4d07da2ed7c3f7fe084c9b7f22273d045d7ead51" CACHE STRING "Git commit of CompactNSearch")
+	option(COMPACTNSEARCH_USE_AVX2 "Use the AVX2 version of the distance test in CompactNSearch" ON)
+
 	## CompactNSearch
 	ExternalProject_Add(
 	   Ext_NeighborhoodSearch
 	   PREFIX "${CMAKE_BINARY_DIR}/extern/CompactNSearch"
-	   GIT_REPOSITORY https://github.com/InteractiveComputerGraphics/CompactNSearch.git
-	   GIT_TAG "4d07da2ed7c3f7fe084c9b7f22273d045d7ead51"
+	   GIT_REPOSITORY ${COMPACTNSEARCH_GIT_REPOSITORY}
+	   GIT_TAG "${COMPACTNSEARCH_GIT_TAG}"
 	   INSTALL_DIR ${ExternalInstallDir}/NeighborhoodSearch
-	   CMAKE_ARGS -DCMAKE_BUILD_TYPE=${EXT_CMAKE_BUILD_TYPE} -DCMAKE_CXX_FLAGS=${CMAKE_CXX_FLAGS} -DCMAKE_CXX_FLAGS_RELEASE=${CMAKE_CXX_FLAGS_RELEASE} -DCMAKE_INSTALL_PREFIX:PATH=${ExternalInstallDir}/NeighborhoodSearch -DUSE_DOUBLE_PRECISION:BOOL=${USE_DOUBLE_PRECISION} -DUSE_AVX2=ON -DBUILD_DEMO:BOOL=OFF -DCMAKE_POLICY_VERSION_MINIMUM=3.10 -DCMAKE_PREFIX_PATH=${CMAKE_PREFIX_PATH}
+	   CMAKE_ARGS -DCMAKE_BUILD_TYPE=${EXT_CMAKE_BUILD_TYPE} -DCMAKE_CXX_FLAGS=${CMAKE_CXX_FLAGS} -DCMAKE_CXX_FLAGS_RELEASE=${CMAKE_CXX_FLAGS_RELEASE} -DCMAKE_INSTALL_PREFIX:PATH=${ExternalInstallDir}/NeighborhoodSearch -DUSE_DOUBLE_PRECISION:BOOL=${USE_DOUBLE_PRECISION} -DUSE_AVX2=${COMPACTNSEARCH_USE_AVX2} -DBUILD_DEMO:BOOL=OFF -DCMAKE_POLICY_VERSION_MINIMUM=3.10 -DCMAKE_PREFIX_PATH=${CMAKE_PREFIX_PATH}
 	)
 	set(NEIGHBORHOOD_ASSEMBLY_NAME CompactNSearch)
 	if(WIN32)
@@ -66,7 +71,54 @@ elseif ("${NeighborhoodSearch}" STREQUAL "TreeNSearch")
 	   CMAKE_ARGS -DCMAKE_BUILD_TYPE=${EXT_CMAKE_BUILD_TYPE} -DCMAKE_CXX_FLAGS=${CMAKE_CXX_FLAGS} -DCMAKE_CXX_FLAGS_RELEASE=${CMAKE_CXX_FLAGS_RELEASE} -DCMAKE_INSTALL_PREFIX:PATH=${ExternalInstallDir}/NeighborhoodSearch -DUSE_DOUBLE_PRECISION:BOOL=${USE_DOUBLE_PRECISION} -DBUILD_DEMO:BOOL=OFF -DCMAKE_DEBUG_POSTFIX=_d -DCMAKE_RELWITHDEBINFO_POSTFIX=_rd -DCMAKE_MINSIZEREL_POSTFIX=_ms
 	)
 	set(NEIGHBORHOOD_ASSEMBLY_NAME TreeNSearch)
+
+elseif ("${NeighborhoodSearch}" STREQUAL "cheesemap")
+
+	message(STATUS "Use neighborhood search: cheesemap")
+
+	add_definitions( -DUSE_cheesemap)
+
+	## cheesemap and range-v3 are header-only. They are only used in CheesemapSearch.cpp.
+	## Note that cheesemap is licensed under the AGPL.
+	## The adapter needs Dense::update(), Dense::cells() and for_each_cell_in_box(), which are not
+	## in the official version yet. Therefore, a fork is used.
+	set(CHEESEMAP_GIT_REPOSITORY "https://github.com/stnleey/cheesemap.git" CACHE STRING "Git repository of cheesemap with support for updates")
+	set(CHEESEMAP_GIT_TAG "863d1ec486bac348e827c39f21d3ec0b639e9d4d" CACHE STRING "Git commit of cheesemap")
+	set(RANGE_V3_GIT_REPOSITORY "https://github.com/ericniebler/range-v3.git" CACHE STRING "Git repository of range-v3")
+	set(RANGE_V3_GIT_TAG "0.12.0" CACHE STRING "Git commit of range-v3")
+
+	ExternalProject_Add(
+	   Ext_RangeV3
+	   PREFIX "${CMAKE_BINARY_DIR}/extern/range-v3"
+	   GIT_REPOSITORY ${RANGE_V3_GIT_REPOSITORY}
+	   GIT_TAG ${RANGE_V3_GIT_TAG}
+	   CONFIGURE_COMMAND ""
+	   BUILD_COMMAND ""
+	   INSTALL_COMMAND ""
+	)
+	ExternalProject_Add(
+	   Ext_NeighborhoodSearch
+	   PREFIX "${CMAKE_BINARY_DIR}/extern/cheesemap"
+	   GIT_REPOSITORY ${CHEESEMAP_GIT_REPOSITORY}
+	   GIT_TAG ${CHEESEMAP_GIT_TAG}
+	   CONFIGURE_COMMAND ""
+	   BUILD_COMMAND ""
+	   INSTALL_COMMAND ""
+	   DEPENDS Ext_RangeV3
+	)
+	ExternalProject_Get_Property(Ext_NeighborhoodSearch SOURCE_DIR)
+	set(CHEESEMAP_INCLUDE_DIRS ${SOURCE_DIR}/include)
+	ExternalProject_Get_Property(Ext_RangeV3 SOURCE_DIR)
+	list(APPEND CHEESEMAP_INCLUDE_DIRS ${SOURCE_DIR}/include)
+	unset(SOURCE_DIR)
 	
+endif()
+
+if ("${NeighborhoodSearch}" STREQUAL "cheesemap")
+	# nothing to link and no public headers
+	set(NEIGHBORHOOD_SEARCH_LIBRARIES "")
+	set(NEIGHBORHOOD_SEARCH_INCLUDE_DIR "")
+	return()
 endif()
 
 ExternalProject_Get_Property(

@@ -1,15 +1,21 @@
+set(SIMULATION_LINK_LIBRARIES SPlisHSPlasH ${PBD_LIBRARIES} PBD_includes)
+set(SIMULATION_DEPENDENCIES SPlisHSPlasH Ext_PBD CopyEmitterModels)
+
+if (USE_GUI)
 include(${PROJECT_SOURCE_DIR}/GUI/OpenGL/CMakeLists.txt)
 
 include(${PROJECT_SOURCE_DIR}/GUI/imgui/CMakeLists.txt)
-set(SIMULATION_LINK_LIBRARIES imgui ${NFD_LIB} SPlisHSPlasH ${PBD_LIBRARIES} PBD_includes)
-set(SIMULATION_DEPENDENCIES imgui ${NFD_LIB} SPlisHSPlasH Ext_PBD CopySPlisHSPlasHShaders CopyPBDShaders CopyEmitterModels CopyImguiFonts)
+set(SIMULATION_LINK_LIBRARIES imgui ${NFD_LIB} ${SIMULATION_LINK_LIBRARIES})
+set(SIMULATION_DEPENDENCIES imgui ${NFD_LIB} ${SIMULATION_DEPENDENCIES} CopySPlisHSPlasHShaders CopyPBDShaders CopyImguiFonts)
 	
 set(GUI_SOURCE_FILES 
+	${PROJECT_SOURCE_DIR}/Simulator/GUI/OpenGL/Simulator_OpenGL.cpp
 	${PROJECT_SOURCE_DIR}/Simulator/GUI/imgui/Simulator_GUI_imgui.cpp
 	${PROJECT_SOURCE_DIR}/Simulator/GUI/imgui/LogWindow.cpp
 	PositionBasedDynamicsWrapper/PBD_Simulator_GUI_imgui.cpp
 )
 set(GUI_HEADER_FILES
+	${PROJECT_SOURCE_DIR}/Simulator/GUI/OpenGL/Simulator_OpenGL.h
 	${PROJECT_SOURCE_DIR}/Simulator/GUI/imgui/Simulator_GUI_imgui.h
 	${PROJECT_SOURCE_DIR}/Simulator/GUI/imgui/LogWindow.h
 	PositionBasedDynamicsWrapper/PBD_Simulator_GUI_imgui.h
@@ -33,6 +39,7 @@ else()
 	${OPENGL_LIBRARIES}
   )
 endif()
+endif (USE_GUI)
 
 if (USE_EMBEDDED_PYTHON)
 	set(SIMULATION_LINK_LIBRARIES pysplishsplash_embed ${SIMULATION_LINK_LIBRARIES})
@@ -73,7 +80,6 @@ set(SIMULATORBASE_HEADER_FILES
 	${PROJECT_SOURCE_DIR}/Simulator/SimulatorBase.h
 	${PROJECT_SOURCE_DIR}/Simulator/BoundarySimulator.h
 	${PROJECT_SOURCE_DIR}/Simulator/StaticBoundarySimulator.h
-	${PROJECT_SOURCE_DIR}/Simulator/GUI/OpenGL/Simulator_OpenGL.h
 	${PROJECT_SOURCE_DIR}/Simulator/GUI/Simulator_GUI_Base.h
 )
 
@@ -83,7 +89,6 @@ set(SIMULATORBASE_SOURCE_FILES
 	${PROJECT_SOURCE_DIR}/Simulator/SimulatorBase.cpp
 	${PROJECT_SOURCE_DIR}/Simulator/BoundarySimulator.cpp
 	${PROJECT_SOURCE_DIR}/Simulator/StaticBoundarySimulator.cpp	
-	${PROJECT_SOURCE_DIR}/Simulator/GUI/OpenGL/Simulator_OpenGL.cpp
 )
 
 if (USE_THIRD_PARTY_METHODS)
@@ -134,8 +139,10 @@ set_target_properties(SimulatorBase PROPERTIES MINSIZEREL_POSTFIX ${CMAKE_MINSIZ
 add_dependencies(SimulatorBase ${SIMULATION_DEPENDENCIES})
 target_link_libraries(SimulatorBase PUBLIC ${SIMULATION_LINK_LIBRARIES})
 target_include_directories(SimulatorBase PRIVATE ${LIBIGL_INCLUDE_DIR})
-VIS_SOURCE_GROUPS()
-GUI_SOURCE_GROUPS()
+if (USE_GUI)
+	VIS_SOURCE_GROUPS()
+	GUI_SOURCE_GROUPS()
+endif()
 
 source_group("Header Files\\Exporter" FILES ${EXPORTER_HEADER_FILES})
 source_group("Source Files\\Exporter" FILES ${EXPORTER_SOURCE_FILES})

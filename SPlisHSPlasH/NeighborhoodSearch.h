@@ -13,6 +13,9 @@
 #elif defined(USE_TreeNSearch)
 	#include "TreeNSearch.h"
 	typedef tns::TreeNSearch NeighborhoodSearch;
+#elif defined(USE_cheesemap)
+	#include "CheesemapSearch.h"
+	typedef SPH::CheesemapSearch NeighborhoodSearch;
 #endif
 
 
@@ -48,6 +51,8 @@ namespace SPH
 			m_neighborhoodSearch->set_cell_size(1.5f * supportRadius);
 			m_neighborhoodSearch->set_recursion_cap(1000);
 			m_neighborhoodSearch->set_search_radius(supportRadius);
+#elif defined(USE_cheesemap)
+			m_neighborhoodSearch = new NeighborhoodSearch(supportRadius);
 #endif
 		}
 
@@ -199,7 +204,7 @@ namespace SPH
 
 		void reset()
 		{
-#if defined(USE_CompactNSearch)
+#if defined(USE_CompactNSearch) || defined(USE_cheesemap)
 			m_neighborhoodSearch->reset();
 #endif
 		}
@@ -208,7 +213,7 @@ namespace SPH
 		{
 #if defined(USE_cuNSearch)
 			m_neighborhoodSearch->set_radius(radius);
-#elif defined(USE_CompactNSearch)
+#elif defined(USE_CompactNSearch) || defined(USE_cheesemap)
 			m_neighborhoodSearch->set_radius(radius);
 #elif defined(USE_TreeNSearch)
 			m_neighborhoodSearch->set_search_radius(radius);
@@ -255,7 +260,7 @@ namespace SPH
 		{
 #if defined(USE_cuNSearch)
 			return m_neighborhoodSearch->point_set(pointSetIndex).neighbor_list(neighborPointSetIndex, index);
-#elif defined(USE_CompactNSearch)
+#elif defined(USE_CompactNSearch) || defined(USE_cheesemap)
 			return m_neighborhoodSearch->point_set(pointSetIndex).neighbor_list(neighborPointSetIndex, index).data();
 #elif defined(USE_TreeNSearch)
 			return reinterpret_cast<const unsigned int*>(m_neighborhoodSearch->get_neighborlist(pointSetIndex, neighborPointSetIndex, index).get_ptr());

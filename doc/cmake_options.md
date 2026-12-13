@@ -23,6 +23,27 @@ Enable the OpenMP parallelization which lets the simulation run in parallel on a
 
 As default SPlisHSPlasH uses [CompactNSearch ](https://github.com/InteractiveComputerGraphics/CompactNSearch) as neighborhood search which performs all operations on the CPU. However, with this flag you can switch to [cuNSearch ](https://github.com/InteractiveComputerGraphics/cuNSearch) which is our GPU neighborhood search. In case you want to use the GPU method, you have to install Cuda.
 
+## NeighborhoodSearch
+
+Choose the neighborhood search: CompactNSearch (default), cuNSearch, TreeNSearch or [cheesemap](https://github.com/ruben-laso/cheesemap). Note that cheesemap is licensed under the AGPL.
+
+The versions of CompactNSearch and cheesemap can be changed with `COMPACTNSEARCH_GIT_REPOSITORY`, `COMPACTNSEARCH_GIT_TAG`, `CHEESEMAP_GIT_REPOSITORY` and `CHEESEMAP_GIT_TAG`.
+
+## COMPACTNSEARCH_USE_AVX2
+
+Use the AVX2 version of the distance test in CompactNSearch (only in single precision, not on macOS). Otherwise the scalar version is used.
+*Default:On*
+
+## TARGET_CPU
+
+The CPU for which the code is optimized, i.e. the value of the compiler option `-march` (`-mcpu` on ARM). Set this if the code is built on another machine than it runs on, e.g. `-DTARGET_CPU=znver1`. This requires CMake 3.15 or newer.
+*Default:native*
+
+## USE_GUI
+
+Build the simulator and the tools with the graphical user interface. If this flag is disabled, OpenGL and X11 are not required, the simulator always runs without GUI, and the PartioViewer and the Python bindings are not built.
+*Default:On*
+
 ## USE_IMGUI
 
 We just reimplemented the GUI using [imgui](https://github.com/ocornut/imgui) instead of [AntTweakBar](http://anttweakbar.sourceforge.net). If you want to try out the new GUI, enable this flag. 

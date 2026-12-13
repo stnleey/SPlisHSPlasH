@@ -1,9 +1,12 @@
 #include "SPlisHSPlasH/Common.h"
 #include "Simulator/SimulatorBase.h"
-#include "Simulator/GUI/OpenGL/Simulator_OpenGL.h"
 #include "PositionBasedDynamicsWrapper/PBDBoundarySimulator.h"
+#include "Simulator/GUI/Simulator_GUI_Base.h"
+#ifdef USE_GUI
+#include "Simulator/GUI/OpenGL/Simulator_OpenGL.h"
 #include "Simulator/GUI/imgui/Simulator_GUI_imgui.h"
 #include "PositionBasedDynamicsWrapper/PBD_Simulator_GUI_imgui.h"
+#endif
 
 // Enable memory leak detection
 #ifdef _DEBUG
@@ -25,6 +28,7 @@ int main( int argc, char **argv )
 	base = new SimulatorBase();
 	base->init(argc, argv, "SPlisHSPlasH");
 
+#ifdef USE_GUI
 	if (base->getUseGUI())
 	{
 		if (base->isStaticScene())
@@ -33,6 +37,7 @@ int main( int argc, char **argv )
 			gui = new PBD_Simulator_GUI_imgui(base, ((PBDBoundarySimulator*)base->getBoundarySimulator())->getPBDWrapper());
 		base->setGui(gui);
 	}
+#endif
 	base->run();
 
 	delete base;

@@ -9,6 +9,13 @@ endif(BUILD_SHARED_LIBS)
 ## NeighborhoodSearch
 include(NeighborhoodSearch)
 
+## Discregrid does not set a target CPU and PositionBasedDynamics always uses the one of the build
+## machine. If another CPU is chosen, add the flag after the flags of these projects, so that it wins.
+if (TARGET_CPU_FLAG AND NOT "${TARGET_CPU}" STREQUAL "native")
+	file(WRITE ${CMAKE_BINARY_DIR}/extern/TargetCPU.cmake "add_compile_options(${TARGET_CPU_FLAG})\n")
+	set(TARGET_CPU_ARGS -DCMAKE_PROJECT_INCLUDE=${CMAKE_BINARY_DIR}/extern/TargetCPU.cmake)
+endif()
+
 ## Discregrid
 ExternalProject_Add(
 	Ext_Discregrid
@@ -16,7 +23,7 @@ ExternalProject_Add(
 	GIT_REPOSITORY https://github.com/InteractiveComputerGraphics/Discregrid.git
 	GIT_TAG "ddf20dc0480874bf02e0bdc6ded76c1f101b17fb"
 	INSTALL_DIR ${ExternalInstallDir}/Discregrid
-	CMAKE_ARGS -DCMAKE_BUILD_TYPE:STRING=${EXT_CMAKE_BUILD_TYPE} -DCMAKE_INSTALL_PREFIX:PATH=${ExternalInstallDir}/Discregrid -DBUILD_CMD_EXECUTABLE:BOOL=0 -DEIGEN3_INCLUDE_DIR:PATH=${EIGEN3_INCLUDE_DIR} -DCMAKE_CXX_FLAGS=${CMAKE_CXX_FLAGS} -DCMAKE_POLICY_VERSION_MINIMUM=3.10 -DCMAKE_PREFIX_PATH=${CMAKE_PREFIX_PATH}
+	CMAKE_ARGS -DCMAKE_BUILD_TYPE:STRING=${EXT_CMAKE_BUILD_TYPE} -DCMAKE_INSTALL_PREFIX:PATH=${ExternalInstallDir}/Discregrid -DBUILD_CMD_EXECUTABLE:BOOL=0 -DEIGEN3_INCLUDE_DIR:PATH=${EIGEN3_INCLUDE_DIR} -DCMAKE_CXX_FLAGS=${CMAKE_CXX_FLAGS} -DCMAKE_POLICY_VERSION_MINIMUM=3.10 -DCMAKE_PREFIX_PATH=${CMAKE_PREFIX_PATH} ${TARGET_CPU_ARGS}
 )
 ExternalProject_Get_Property(Ext_Discregrid INSTALL_DIR)
 set(DISCREGRID_INCLUDE_DIR ${INSTALL_DIR}/include)
@@ -80,6 +87,7 @@ ExternalProject_Add(
 	-DCMAKE_CXX_FLAGS=${CMAKE_CXX_FLAGS}
 	-DCMAKE_POLICY_VERSION_MINIMUM=3.10
 	-DCMAKE_PREFIX_PATH=${CMAKE_PREFIX_PATH}
+	${TARGET_CPU_ARGS}
 )
 ExternalProject_Get_Property(Ext_PBD INSTALL_DIR)
 set(PBD_INCLUDE_DIR ${INSTALL_DIR}/include)
