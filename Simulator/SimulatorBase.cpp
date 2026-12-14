@@ -80,7 +80,11 @@ SimulatorBase::SimulatorBase()
 	m_pauseAt = -1.0;
 	m_stopAt = -1.0;
 	m_useParticleCaching = true;
+#ifdef USE_GUI
 	m_useGUI = true;
+#else
+	m_useGUI = false;
+#endif
 	m_enableRigidBodyVTKExport = false;
 	m_enableRigidBodyExport = false;
 	m_enableStateExport = false;
@@ -289,11 +293,13 @@ void SimulatorBase::init(int argc, char **argv, const std::string &windowName)
 		{
 			setUseGUI(false);
 		}
+#ifdef USE_GUI
 		else
 		{
 			// the buffer sink is only used in the GUI
 			Utilities::logger.addSink(shared_ptr<Utilities::BufferSink>(new Utilities::BufferSink(Utilities::LogLevel::DEBUG)));
 		}
+#endif
 
 		m_cmdLineStopAt = false;
 		if (result.count("stopAt"))
