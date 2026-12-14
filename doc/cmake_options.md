@@ -34,6 +34,11 @@ The versions of CompactNSearch and cheesemap can be changed with `COMPACTNSEARCH
 Use the AVX2 version of the distance test in CompactNSearch (only in single precision, not on macOS). Otherwise the scalar version is used.
 *Default:On*
 
+## COMPACTNSEARCH_HASH_MAP
+
+The hash map of CompactNSearch: `std` (`std::unordered_map`), `absl` (`absl::flat_hash_map`) or `ankerl` (`ankerl::unordered_dense::map`). The flat hash maps need a version of CompactNSearch which supports them (see `COMPACTNSEARCH_GIT_REPOSITORY` and `COMPACTNSEARCH_GIT_TAG`), and Abseil or unordered_dense must be installed. If CMake does not find them, set `absl_DIR` or `unordered_dense_DIR` to the folder with their CMake files, e.g. `<prefix>/lib/cmake/absl`.
+*Default:std*
+
 ## TARGET_CPU
 
 The CPU for which the code is optimized, i.e. the value of the compiler option `-march` (`-mcpu` on ARM). Set this if the code is built on another machine than it runs on, e.g. `-DTARGET_CPU=znver1`. This requires CMake 3.15 or newer.

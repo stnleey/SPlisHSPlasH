@@ -41,6 +41,31 @@ elseif ("${NeighborhoodSearch}" STREQUAL "CompactNSearch")
 	set(COMPACTNSEARCH_GIT_TAG "4d07da2ed7c3f7fe084c9b7f22273d045d7ead51" CACHE STRING "Git commit of CompactNSearch")
 	option(COMPACTNSEARCH_USE_AVX2 "Use the AVX2 version of the distance test in CompactNSearch" ON)
 
+	# The flat hash maps need a version of CompactNSearch with the options USE_ABSL and USE_ANKERL, and
+	# Abseil or unordered_dense must be installed (see absl_DIR and unordered_dense_DIR). The map is a member
+	# of a class in the headers of CompactNSearch, so SPlisHSPlasH must be compiled with the same definition.
+	set(COMPACTNSEARCH_HASH_MAP "std" CACHE STRING "Hash map used by CompactNSearch: std, absl or ankerl")
+	set_property(CACHE COMPACTNSEARCH_HASH_MAP PROPERTY STRINGS std absl ankerl)
+	message(STATUS "Hash map of CompactNSearch: ${COMPACTNSEARCH_HASH_MAP}")
+	if ("${COMPACTNSEARCH_HASH_MAP}" STREQUAL "absl")
+		find_package(absl CONFIG REQUIRED)
+		add_definitions( -DUSE_ABSL)
+		set(COMPACTNSEARCH_HASH_MAP_ARGS -DUSE_ABSL=ON -Dabsl_DIR=${absl_DIR})
+		set(NEIGBORHOOD_SEARCH_LINK_DEPENDENCIES general absl::flat_hash_map general absl::hash)
+		set(NEIGBORHOOD_SEARCH_DEPENDENCY_INCLUDE_DIR $<TARGET_PROPERTY:absl::flat_hash_map,INTERFACE_INCLUDE_DIRECTORIES>)
+	elseif ("${COMPACTNSEARCH_HASH_MAP}" STREQUAL "ankerl")
+		find_package(unordered_dense CONFIG REQUIRED)
+		add_definitions( -DUSE_ANKERL)
+		set(COMPACTNSEARCH_HASH_MAP_ARGS -DUSE_ANKERL=ON -Dunordered_dense_DIR=${unordered_dense_DIR})
+		set(NEIGBORHOOD_SEARCH_LINK_DEPENDENCIES general unordered_dense::unordered_dense)
+		set(NEIGBORHOOD_SEARCH_DEPENDENCY_INCLUDE_DIR $<TARGET_PROPERTY:unordered_dense::unordered_dense,INTERFACE_INCLUDE_DIRECTORIES>)
+	elseif (NOT "${COMPACTNSEARCH_HASH_MAP}" STREQUAL "std")
+		message(FATAL_ERROR "Unknown COMPACTNSEARCH_HASH_MAP: ${COMPACTNSEARCH_HASH_MAP}")
+	endif()
+	if (COMPACTNSEARCH_HASH_MAP_ARGS AND "${COMPACTNSEARCH_GIT_REPOSITORY}" MATCHES "InteractiveComputerGraphics/CompactNSearch")
+		message(FATAL_ERROR "The official CompactNSearch only supports COMPACTNSEARCH_HASH_MAP=std. Set COMPACTNSEARCH_GIT_REPOSITORY and COMPACTNSEARCH_GIT_TAG.")
+	endif()
+
 	## CompactNSearch
 	ExternalProject_Add(
 	   Ext_NeighborhoodSearch
@@ -48,7 +73,7 @@ elseif ("${NeighborhoodSearch}" STREQUAL "CompactNSearch")
 	   GIT_REPOSITORY ${COMPACTNSEARCH_GIT_REPOSITORY}
 	   GIT_TAG "${COMPACTNSEARCH_GIT_TAG}"
 	   INSTALL_DIR ${ExternalInstallDir}/NeighborhoodSearch
-	   CMAKE_ARGS -DCMAKE_BUILD_TYPE=${EXT_CMAKE_BUILD_TYPE} -DCMAKE_CXX_FLAGS=${CMAKE_CXX_FLAGS} -DCMAKE_CXX_FLAGS_RELEASE=${CMAKE_CXX_FLAGS_RELEASE} -DCMAKE_INSTALL_PREFIX:PATH=${ExternalInstallDir}/NeighborhoodSearch -DUSE_DOUBLE_PRECISION:BOOL=${USE_DOUBLE_PRECISION} -DUSE_AVX2=${COMPACTNSEARCH_USE_AVX2} -DBUILD_DEMO:BOOL=OFF -DCMAKE_POLICY_VERSION_MINIMUM=3.10 -DCMAKE_PREFIX_PATH=${CMAKE_PREFIX_PATH}
+	   CMAKE_ARGS -DCMAKE_BUILD_TYPE=${EXT_CMAKE_BUILD_TYPE} -DCMAKE_CXX_FLAGS=${CMAKE_CXX_FLAGS} -DCMAKE_CXX_FLAGS_RELEASE=${CMAKE_CXX_FLAGS_RELEASE} -DCMAKE_INSTALL_PREFIX:PATH=${ExternalInstallDir}/NeighborhoodSearch -DUSE_DOUBLE_PRECISION:BOOL=${USE_DOUBLE_PRECISION} -DUSE_AVX2=${COMPACTNSEARCH_USE_AVX2} -DBUILD_DEMO:BOOL=OFF -DCMAKE_POLICY_VERSION_MINIMUM=3.10 -DCMAKE_PREFIX_PATH=${CMAKE_PREFIX_PATH} ${COMPACTNSEARCH_HASH_MAP_ARGS}
 	)
 	set(NEIGHBORHOOD_ASSEMBLY_NAME CompactNSearch)
 	if(WIN32)
@@ -130,6 +155,6 @@ set(NEIGHBORHOOD_SEARCH_LIBRARIES
 	debug ${INSTALL_DIR}/lib/${LIB_PREFIX}${NEIGHBORHOOD_ASSEMBLY_NAME}_d${LIB_SUFFIX}
 	${NEIGBORHOOD_SEARCH_LINK_DEPENDENCIES}
 )
-set(NEIGHBORHOOD_SEARCH_INCLUDE_DIR ${INSTALL_DIR}/include/)
+set(NEIGHBORHOOD_SEARCH_INCLUDE_DIR ${INSTALL_DIR}/include/ ${NEIGBORHOOD_SEARCH_DEPENDENCY_INCLUDE_DIR})
 
 unset(INSTALL_DIR)
